@@ -34,6 +34,23 @@ Each generated mesh is normalized to a constant bounding box size and centered a
 
 ## Build & Run
 
+The easiest way is using the included wrapper script, which configures, builds (using all CPU cores), and launches the app automatically:
+
+```bash
+./run.sh
+```
+
+Useful options:
+
+```bash
+./run.sh --rebuild     # Clean build/ and rebuild from scratch
+./run.sh --build-only  # Build without launching
+```
+
+It also automatically cleans conflicting VS Code Snap GTK/GSettings environment variables when run from VS Code's integrated terminal.
+
+If you prefer running CMake manually:
+
 ```bash
 cmake -B build
 cmake --build build
