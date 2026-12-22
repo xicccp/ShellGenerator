@@ -23,7 +23,7 @@ Each generated mesh is normalized to a constant bounding box size and centered a
   - Distinct **exterior** (satin banded shell texture) and **interior** (smooth, slightly iridescent mother-of-pearl/nacre) materials using `gl_FrontFacing`.
   - Linear-space lighting with hemisphere ambient, 3-point lights (key, fill, back/rim), Fresnel rim highlight, Reinhard tone mapping, and sRGB gamma correction.
 - **Custom background and textures:** ships with bundled assets in `assets/` and provides buttons (`Background...`, `Exterior Tex...`, `Interior Tex...`, `Reset`) to swap images at runtime. Aspect-ratio-preserving *cover* scaling keeps the background undistorted on resize.
-- **Interactive camera:** left-drag to orbit, scroll wheel to zoom.
+- **Interactive 3-axis view:** unconstrained quaternion rotation (left-drag to rotate freely on X/Y including upside down, right-drag or `Shift` + drag to roll, scroll wheel to zoom, double-click or buttons to flip/turn/roll/reset).
 
 ## Requirements
 

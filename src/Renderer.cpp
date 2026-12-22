@@ -316,6 +316,62 @@ void Renderer::resizeGL(int width, int height)
     glViewport(0, 0, width, height);
 }
 
+void Renderer::cameraBasis(
+    QVector3D& outPosition,
+    QVector3D& outForward,
+    QVector3D& outRight,
+    QVector3D& outUp) const
+{
+    // Fixed studio camera position (shell itself rotates freely via quaternion)
+    const float yawRad = qDegreesToRadians(150.0f);
+    const float pitchRad = qDegreesToRadians(20.0f);
+
+    outPosition = QVector3D(
+        cameraDistance * qCos(pitchRad) * qSin(yawRad),
+        -cameraDistance * qCos(pitchRad) * qCos(yawRad),
+        cameraDistance * qSin(pitchRad)
+    );
+
+    const QVector3D worldUp(0.0f, 0.0f, 1.0f);
+    outForward = (-outPosition).normalized();
+    outRight = QVector3D::crossProduct(outForward, worldUp).normalized();
+    outUp = QVector3D::crossProduct(outRight, outForward).normalized();
+}
+
+void Renderer::applyScreenRotation(const QVector3D& axis, float degrees)
+{
+    modelRotation = (QQuaternion::fromAxisAndAngle(axis, degrees) * modelRotation).normalized();
+    update();
+}
+
+void Renderer::resetView()
+{
+    modelRotation = QQuaternion();
+    cameraDistance = 11.5f;
+    update();
+}
+
+void Renderer::flipViewX()
+{
+    QVector3D pos, fwd, right, up;
+    cameraBasis(pos, fwd, right, up);
+    applyScreenRotation(right, 180.0f);
+}
+
+void Renderer::flipViewY()
+{
+    QVector3D pos, fwd, right, up;
+    cameraBasis(pos, fwd, right, up);
+    applyScreenRotation(up, 180.0f);
+}
+
+void Renderer::rollView(float degrees)
+{
+    QVector3D pos, fwd, right, up;
+    cameraBasis(pos, fwd, right, up);
+    applyScreenRotation(fwd, degrees);
+}
+
 void Renderer::paintGL()
 {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -366,17 +422,11 @@ void Renderer::paintGL()
     if (!shaderProgram.isLinked() || shellMesh.indices.empty())
         return;
 
-    const float yawRad = qDegreesToRadians(cameraYaw);
-    const float pitchRad = qDegreesToRadians(cameraPitch);
-
-    const QVector3D cameraPosition(
-        cameraDistance * qCos(pitchRad) * qSin(yawRad),
-        -cameraDistance * qCos(pitchRad) * qCos(yawRad),
-        cameraDistance * qSin(pitchRad)
-    );
+    QVector3D cameraPosition, camForward, camRight, camUp;
+    cameraBasis(cameraPosition, camForward, camRight, camUp);
 
     QMatrix4x4 model;
-    model.setToIdentity();
+    model.rotate(modelRotation);
 
     QMatrix4x4 view;
     view.lookAt(
@@ -432,7 +482,7 @@ void Renderer::paintGL()
 
 void Renderer::mousePressEvent(QMouseEvent* event)
 {
-    if (event->button() == Qt::LeftButton)
+    if (event->button() == Qt::LeftButton || event->button() == Qt::RightButton)
     {
         lastMousePosition = event->position().toPoint();
     }
@@ -440,18 +490,44 @@ void Renderer::mousePressEvent(QMouseEvent* event)
 
 void Renderer::mouseMoveEvent(QMouseEvent* event)
 {
-    if (event->buttons() & Qt::LeftButton)
+    const bool rightDrag = (event->buttons() & Qt::RightButton);
+    const bool leftDrag = (event->buttons() & Qt::LeftButton);
+    if (!leftDrag && !rightDrag)
+        return;
+
+    const QPoint currentPosition = event->position().toPoint();
+    const QPoint delta = currentPosition - lastMousePosition;
+    lastMousePosition = currentPosition;
+
+    QVector3D pos, fwd, right, up;
+    cameraBasis(pos, fwd, right, up);
+
+    constexpr float sensitivity = 0.45f;
+    const bool rollMode = rightDrag || (event->modifiers() & Qt::ShiftModifier);
+
+    if (rollMode)
     {
-        const QPoint currentPosition = event->position().toPoint();
-        const QPoint delta = currentPosition - lastMousePosition;
+        // Roll around the camera's forward axis (Z on screen)
+        const QQuaternion qRoll = QQuaternion::fromAxisAndAngle(fwd, delta.x() * sensitivity);
+        modelRotation = (qRoll * modelRotation).normalized();
+    }
+    else
+    {
+        // Unconstrained 360° quaternion orbit around screen Up and Right axes (no polar clamp)
+        const QQuaternion qYaw = QQuaternion::fromAxisAndAngle(up, delta.x() * sensitivity);
+        const QQuaternion qPitch = QQuaternion::fromAxisAndAngle(right, delta.y() * sensitivity);
+        modelRotation = (qPitch * qYaw * modelRotation).normalized();
+    }
 
-        cameraYaw += delta.x() * 0.5f;
-        cameraPitch -= delta.y() * 0.5f;
-        cameraPitch = qBound(-85.0f, cameraPitch, 85.0f);
+    update();
+}
 
-        lastMousePosition = currentPosition;
-
-        update();
+void Renderer::mouseDoubleClickEvent(QMouseEvent* event)
+{
+    if (event->button() == Qt::LeftButton)
+    {
+        resetView();
+        event->accept();
     }
 }
 

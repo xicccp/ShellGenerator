@@ -44,7 +44,7 @@ MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent)
 {
     setWindowTitle("Shell Generator — Raup Morphospace");
-    resize(1180, 740);
+    resize(1180, 790);
 
     QWidget* centralWidget = new QWidget(this);
     setCentralWidget(centralWidget);
@@ -197,6 +197,37 @@ MainWindow::MainWindow(QWidget* parent)
     appearanceGrid->addWidget(intButton, 1, 1);
 
     controlLayout->addLayout(appearanceGrid);
+
+    // View & rotation controls
+    controlLayout->addSpacing(10);
+    QLabel* viewLabel = new QLabel("View / Rotation");
+    viewLabel->setStyleSheet("font-size: 15px; font-weight: bold;");
+    controlLayout->addWidget(viewLabel);
+
+    QGridLayout* viewGrid = new QGridLayout();
+    QPushButton* flipXButton = new QPushButton("Flip 180°");
+    QPushButton* flipYButton = new QPushButton("Turn 180°");
+    QPushButton* rollButton = new QPushButton("Roll 90°");
+    QPushButton* resetViewButton = new QPushButton("Reset View");
+
+    connect(flipXButton, &QPushButton::clicked, renderer, &Renderer::flipViewX);
+    connect(flipYButton, &QPushButton::clicked, renderer, &Renderer::flipViewY);
+    connect(rollButton, &QPushButton::clicked, this, [this]()
+    {
+        renderer->rollView(90.0f);
+    });
+    connect(resetViewButton, &QPushButton::clicked, renderer, &Renderer::resetView);
+
+    viewGrid->addWidget(flipXButton, 0, 0);
+    viewGrid->addWidget(flipYButton, 0, 1);
+    viewGrid->addWidget(rollButton, 1, 0);
+    viewGrid->addWidget(resetViewButton, 1, 1);
+    controlLayout->addLayout(viewGrid);
+
+    QLabel* controlsHint = new QLabel("L-drag: free 3D rotate  •  R-drag / Shift: roll\nScroll: zoom  •  Double-click: reset");
+    controlsHint->setStyleSheet("font-size: 11px; color: #8c96a4;");
+    controlLayout->addWidget(controlsHint);
+
     controlLayout->addStretch();
 
     mainLayout->addWidget(controlPanel);

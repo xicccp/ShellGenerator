@@ -6,6 +6,8 @@
 #include <QOpenGLBuffer>
 #include <QOpenGLVertexArrayObject>
 #include <QOpenGLTexture>
+#include <QQuaternion>
+#include <QVector3D>
 #include <QPoint>
 #include <QString>
 
@@ -26,6 +28,11 @@ public:
     bool setInteriorTexture(const QString& filePath);
     void resetTextures();
 
+    void resetView();
+    void flipViewX();
+    void flipViewY();
+    void rollView(float degrees);
+
 protected:
     void initializeGL() override;
     void resizeGL(int width, int height) override;
@@ -33,6 +40,7 @@ protected:
 
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
+    void mouseDoubleClickEvent(QMouseEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
 
 private:
@@ -55,9 +63,16 @@ private:
 
     QPoint lastMousePosition;
 
-    float cameraYaw = 150.0f;
-    float cameraPitch = 20.0f;
+    QQuaternion modelRotation;
     float cameraDistance = 11.5f;
+
+    void cameraBasis(
+        QVector3D& outPosition,
+        QVector3D& outForward,
+        QVector3D& outRight,
+        QVector3D& outUp
+    ) const;
+    void applyScreenRotation(const QVector3D& axis, float degrees);
 
     void generateShell();
     bool loadShaderProgram(
