@@ -1,9 +1,10 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QSlider>
+#include <QDoubleSpinBox>
 
 class Renderer;
-class QSlider;
 class QLabel;
 class QCheckBox;
 struct ShellParameters;
@@ -22,6 +23,11 @@ private:
     QSlider* sliderD;
     QSlider* sliderT;
     QSlider* sliderS;
+
+    QDoubleSpinBox* spinW;
+    QDoubleSpinBox* spinD;
+    QDoubleSpinBox* spinT;
+    QDoubleSpinBox* spinS;
 
     QLabel* valueW;
     QLabel* valueD;
